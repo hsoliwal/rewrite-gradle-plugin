@@ -79,6 +79,7 @@ import org.openrewrite.marker.ci.BuildEnvironment;
 import org.openrewrite.maven.MavenExecutionContextView;
 import org.openrewrite.maven.cache.InMemoryMavenPomCache;
 import org.openrewrite.maven.cache.MavenPomCache;
+import org.openrewrite.maven.tree.GroupArtifactVersion;
 import org.openrewrite.polyglot.*;
 import org.openrewrite.properties.PropertiesParser;
 import org.openrewrite.quark.Quark;
@@ -130,6 +131,7 @@ public class DefaultProjectParser implements GradleProjectParser {
 
     @Nullable
     private DirCache dirCache;
+
     private boolean dirCacheInitialized;
 
     @Nullable
@@ -743,11 +745,9 @@ public class DefaultProjectParser implements GradleProjectParser {
                 projectProvenance = new ArrayList<>(sharedProvenance);
                 projectProvenance.add(new JavaProject(
                         randomId(),
-                        subproject.getName(),
-                        new JavaProject.Publication(
-                                subproject.getGroup().toString(),
-                                subproject.getName(),
-                                subproject.getVersion().toString())));
+                        // Not the name, which several projects of a build can share
+                        subproject.getPath(),
+                        publication(subproject)));
             }
 
             SourceFileStream gradleFiles = parseGradleFiles(subproject, exclusions, alreadyParsed, ctx);
@@ -764,6 +764,12 @@ public class DefaultProjectParser implements GradleProjectParser {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
+    }
+
+    private static JavaProject.@Nullable Publication publication(Project project) {
+        GroupArtifactVersion gav = GradleProjectBuilder.publication(project);
+        return gav == null ? null :
+                new JavaProject.Publication(gav.getGroupId(), gav.getArtifactId(), gav.getVersion());
     }
 
     private SourceFileStream parseGradleProjectSourceSets(Project subproject,
@@ -1367,8 +1373,7 @@ public class DefaultProjectParser implements GradleProjectParser {
         return source;
     }
 
-    @Nullable
-    private DirCache dirCache() {
+    private @Nullable DirCache dirCache() {
         if (!dirCacheInitialized) {
             dirCacheInitialized = true;
             if (repository != null) {
