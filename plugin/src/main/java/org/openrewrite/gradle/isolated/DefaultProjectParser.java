@@ -237,7 +237,7 @@ public class DefaultProjectParser implements GradleProjectParser {
         if (activeRecipe == null) {
             return new ArrayList<>(extension.getActiveRecipes());
         }
-        return Arrays.asList(activeRecipe.split(","));
+        return ActiveNames.parse(activeRecipe);
     }
 
     @Override
@@ -246,7 +246,7 @@ public class DefaultProjectParser implements GradleProjectParser {
         if (activeStyle == null) {
             return new ArrayList<>(extension.getActiveStyles());
         }
-        return Arrays.asList(activeStyle.split(","));
+        return ActiveNames.parse(activeStyle);
     }
 
     @Override
